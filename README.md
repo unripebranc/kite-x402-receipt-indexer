@@ -56,16 +56,18 @@ npm install
 
 ## 🚀 Quick Start
 
+The example below shows the full lifecycle: configure an agent, initialize the engine, and process a single operation. `X402ReceiptIndexer` requires a private key for the agent account and will throw if `initialize()` is called without one.
+
 ```typescript
 import { X402ReceiptIndexer, X402PaymentHandler } from "@unripebranc/kite-x402-receipt-indexer";
 
 // 1. Configure the Agent
 const config = {
-  agentId: "agent-alpha-01",
-  accountAddress: "0xYourKiteAddress...",
-  rpcEndpoint: "https://rpc-testnet.gokite.ai",
-  settlementThreshold: 1000000n,
-  timeoutMs: 5000,
+  agentId: "agent-alpha-01",          // Unique identifier for this agent instance
+  accountAddress: "0xYourKiteAddress...", // Kite Chain address that receives/settles payments
+  rpcEndpoint: "https://rpc-testnet.gokite.ai", // Kite Testnet (chain id 2368) RPC URL
+  settlementThreshold: 1000000n,       // Minimum amount (in base units) before a receipt is anchored
+  timeoutMs: 5000,                     // Per-operation timeout in milliseconds
 };
 
 // 2. Initialize the Engine
@@ -80,6 +82,18 @@ const result = engine.processOperation({
 
 console.log("Execution Digest:", result.payloadDigest);
 ```
+
+### Configuration Reference
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `agentId` | `string` | Logical name for the agent; included in emitted receipts. |
+| `accountAddress` | `string` | Kite Chain address used for settlement. |
+| `rpcEndpoint` | `string` | JSON-RPC endpoint for the target network (defaults to Kite Testnet). |
+| `settlementThreshold` | `bigint` | Minimum value that triggers on-chain anchoring. |
+| `timeoutMs` | `number` | Upper bound for a single `processOperation` call. |
+
+> **Note:** Set `AGENT_PRIVATE_KEY` in your environment before running the example. Never commit private keys to source control.
 
 ---
 
