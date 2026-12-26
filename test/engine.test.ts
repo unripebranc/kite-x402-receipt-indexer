@@ -3,9 +3,19 @@ import { X402ReceiptIndexer } from "../src/core/engine";
 import { X402PaymentHandler } from "../src/x402/client";
 import { X402PaymentRequirement } from "../src/types";
 
+/**
+ * End-to-end smoke tests for kite-x402-receipt-indexer.
+ *
+ * Exercises three phases against a shared indexer config:
+ *   1. Operation processing — an unpaid operation is recorded as PENDING with an `op_` id.
+ *   2. x402 receipt lifecycle — a receipt generated for a payment requirement is verified.
+ *   3. Verified operation processing — an operation submitted with a valid receipt is
+ *      marked VERIFIED and reflected in the indexer's aggregate stats.
+ */
 function runTests() {
   console.log("Running test suite for kite-x402-receipt-indexer...");
 
+  // Shared config used by both the indexer and the payment handler.
   const config = {
     agentId: "test-agent-001",
     accountAddress: "0x1111111111111111111111111111111111111111",
@@ -17,12 +27,13 @@ function runTests() {
   const engine = new X402ReceiptIndexer(config, "mock-private-key-12345");
   engine.initialize();
 
-  // Test 1: Operation processing
+  // Test 1: Operation processing — unpaid operations start in PENDING state.
   const op = engine.processOperation({ action: "test_inference", query: "kite-protocol" });
   assert.strictEqual(op.status, "PENDING");
   assert.ok(op.id.startsWith("op_"));
 
-  // Test 2: x402 receipt generation & verification
+  // Test 2: x402 receipt generation & verification — a receipt bound to the payer
+  // account must verify against the requirement it was generated from.
   const handler = new X402PaymentHandler("test-key", config.accountAddress);
   const requirement: X402PaymentRequirement = {
     scheme: "x402",
@@ -39,7 +50,8 @@ function runTests() {
   assert.strictEqual(receipt.payer, config.accountAddress);
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
-  // Test 3: Verified operation processing
+  // Test 3: Verified operation processing — submitting a valid receipt promotes the
+  // operation to VERIFIED and increments the verified record count.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
   assert.strictEqual(verifiedOp.status, "VERIFIED");
 
