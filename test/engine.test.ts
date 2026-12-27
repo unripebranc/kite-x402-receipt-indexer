@@ -48,7 +48,19 @@ function runTests() {
 
   const receipt = handler.generateReceipt(requirement);
   assert.strictEqual(receipt.payer, config.accountAddress);
+  assert.strictEqual(receipt.expiry, requirement.expiry);
   assert.ok(handler.verifyReceipt(receipt, requirement));
+
+  // Boundary check: a receipt must not verify against an expired requirement.
+  const expiredRequirement: X402PaymentRequirement = {
+    ...requirement,
+    expiry: Date.now() - 1,
+  };
+  assert.strictEqual(
+    handler.verifyReceipt(receipt, expiredRequirement),
+    false,
+    "receipt should be rejected once the requirement expiry has passed",
+  );
 
   // Test 3: Verified operation processing — submitting a valid receipt promotes the
   // operation to VERIFIED and increments the verified record count.
