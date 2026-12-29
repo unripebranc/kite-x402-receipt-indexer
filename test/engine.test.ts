@@ -62,6 +62,30 @@ function runTests() {
     "receipt should be rejected once the requirement expiry has passed",
   );
 
+  // Boundary check: expiry is exclusive — a requirement expiring at the current
+  // instant must already be treated as expired rather than still valid.
+  const boundaryRequirement: X402PaymentRequirement = {
+    ...requirement,
+    expiry: Date.now(),
+  };
+  assert.strictEqual(
+    handler.verifyReceipt(receipt, boundaryRequirement),
+    false,
+    "receipt should be rejected at the exact expiry boundary",
+  );
+
+  // Boundary check: a receipt generated for one amount must not satisfy a
+  // requirement demanding a different settlement amount.
+  const mismatchedAmountRequirement: X402PaymentRequirement = {
+    ...requirement,
+    amount: requirement.amount + 1n,
+  };
+  assert.strictEqual(
+    handler.verifyReceipt(receipt, mismatchedAmountRequirement),
+    false,
+    "receipt should be rejected when the requirement amount does not match",
+  );
+
   // Test 3: Verified operation processing — submitting a valid receipt promotes the
   // operation to VERIFIED and increments the verified record count.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
