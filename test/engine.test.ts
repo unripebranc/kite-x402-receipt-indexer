@@ -86,6 +86,18 @@ function runTests() {
     "receipt should be rejected when the requirement amount does not match",
   );
 
+  // Boundary check: a receipt bound to one payee must not satisfy a requirement
+  // that routes settlement to a different payee address.
+  const mismatchedPayeeRequirement: X402PaymentRequirement = {
+    ...requirement,
+    payee: "0x3333333333333333333333333333333333333333",
+  };
+  assert.strictEqual(
+    handler.verifyReceipt(receipt, mismatchedPayeeRequirement),
+    false,
+    "receipt should be rejected when the requirement payee does not match",
+  );
+
   // Test 3: Verified operation processing — submitting a valid receipt promotes the
   // operation to VERIFIED and increments the verified record count.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
