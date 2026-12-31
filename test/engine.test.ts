@@ -4,6 +4,17 @@ import { X402PaymentHandler } from "../src/x402/client";
 import { X402PaymentRequirement } from "../src/types";
 
 /**
+ * Returns a shallow copy of a payment requirement with the given fields
+ * overridden, keeping boundary-check fixtures concise and readable.
+ */
+function withRequirementOverride(
+  requirement: X402PaymentRequirement,
+  overrides: Partial<X402PaymentRequirement>,
+): X402PaymentRequirement {
+  return { ...requirement, ...overrides };
+}
+
+/**
  * End-to-end smoke tests for kite-x402-receipt-indexer.
  *
  * Exercises three phases against a shared indexer config:
@@ -52,10 +63,9 @@ function runTests() {
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
   // Boundary check: a receipt must not verify against an expired requirement.
-  const expiredRequirement: X402PaymentRequirement = {
-    ...requirement,
+  const expiredRequirement = withRequirementOverride(requirement, {
     expiry: Date.now() - 1,
-  };
+  });
   assert.strictEqual(
     handler.verifyReceipt(receipt, expiredRequirement),
     false,
@@ -64,10 +74,9 @@ function runTests() {
 
   // Boundary check: expiry is exclusive — a requirement expiring at the current
   // instant must already be treated as expired rather than still valid.
-  const boundaryRequirement: X402PaymentRequirement = {
-    ...requirement,
+  const boundaryRequirement = withRequirementOverride(requirement, {
     expiry: Date.now(),
-  };
+  });
   assert.strictEqual(
     handler.verifyReceipt(receipt, boundaryRequirement),
     false,
@@ -76,10 +85,9 @@ function runTests() {
 
   // Boundary check: a receipt generated for one amount must not satisfy a
   // requirement demanding a different settlement amount.
-  const mismatchedAmountRequirement: X402PaymentRequirement = {
-    ...requirement,
+  const mismatchedAmountRequirement = withRequirementOverride(requirement, {
     amount: requirement.amount + 1n,
-  };
+  });
   assert.strictEqual(
     handler.verifyReceipt(receipt, mismatchedAmountRequirement),
     false,
@@ -88,10 +96,9 @@ function runTests() {
 
   // Boundary check: a receipt bound to one payee must not satisfy a requirement
   // that routes settlement to a different payee address.
-  const mismatchedPayeeRequirement: X402PaymentRequirement = {
-    ...requirement,
+  const mismatchedPayeeRequirement = withRequirementOverride(requirement, {
     payee: "0x3333333333333333333333333333333333333333",
-  };
+  });
   assert.strictEqual(
     handler.verifyReceipt(receipt, mismatchedPayeeRequirement),
     false,
