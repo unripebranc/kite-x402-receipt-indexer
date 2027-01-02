@@ -15,6 +15,19 @@ function withRequirementOverride(
 }
 
 /**
+ * Asserts that a receipt is rejected against the given requirement, keeping the
+ * negative boundary checks below concise and consistently reported.
+ */
+function assertReceiptRejected(
+  handler: X402PaymentHandler,
+  receipt: ReturnType<X402PaymentHandler["generateReceipt"]>,
+  requirement: X402PaymentRequirement,
+  message: string,
+): void {
+  assert.strictEqual(handler.verifyReceipt(receipt, requirement), false, message);
+}
+
+/**
  * End-to-end smoke tests for kite-x402-receipt-indexer.
  *
  * Exercises three phases against a shared indexer config:
@@ -66,9 +79,10 @@ function runTests() {
   const expiredRequirement = withRequirementOverride(requirement, {
     expiry: Date.now() - 1,
   });
-  assert.strictEqual(
-    handler.verifyReceipt(receipt, expiredRequirement),
-    false,
+  assertReceiptRejected(
+    handler,
+    receipt,
+    expiredRequirement,
     "receipt should be rejected once the requirement expiry has passed",
   );
 
@@ -77,9 +91,10 @@ function runTests() {
   const boundaryRequirement = withRequirementOverride(requirement, {
     expiry: Date.now(),
   });
-  assert.strictEqual(
-    handler.verifyReceipt(receipt, boundaryRequirement),
-    false,
+  assertReceiptRejected(
+    handler,
+    receipt,
+    boundaryRequirement,
     "receipt should be rejected at the exact expiry boundary",
   );
 
@@ -88,9 +103,10 @@ function runTests() {
   const mismatchedAmountRequirement = withRequirementOverride(requirement, {
     amount: requirement.amount + 1n,
   });
-  assert.strictEqual(
-    handler.verifyReceipt(receipt, mismatchedAmountRequirement),
-    false,
+  assertReceiptRejected(
+    handler,
+    receipt,
+    mismatchedAmountRequirement,
     "receipt should be rejected when the requirement amount does not match",
   );
 
@@ -99,9 +115,10 @@ function runTests() {
   const mismatchedPayeeRequirement = withRequirementOverride(requirement, {
     payee: "0x3333333333333333333333333333333333333333",
   });
-  assert.strictEqual(
-    handler.verifyReceipt(receipt, mismatchedPayeeRequirement),
-    false,
+  assertReceiptRejected(
+    handler,
+    receipt,
+    mismatchedPayeeRequirement,
     "receipt should be rejected when the requirement payee does not match",
   );
 
